@@ -1,15 +1,22 @@
+;; -*- lexical-binding: t; -*-
+
 (require 'package)
+
 (add-to-list 'package-archives '("melpa" . "https://melpa.org/packages/"))
 (add-to-list 'package-archives '("gnu" . "https://elpa.gnu.org/packages/"))
 (add-to-list 'package-archives '("nongnu" . "https://elpa.nongnu.org/nongnu/"))
 (add-to-list 'package-archives '("melpa-stable" . "https://stable.melpa.org/packages/"))
 (package-initialize)
 
+(setq package-install-upgrade-built-in t)
+
 (use-package exec-path-from-shell
   :config
   (exec-path-from-shell-initialize))
 
-(setq package-install-upgrade-built-in t)
+;;; I prefer cmd key for meta
+(setq mac-command-key-is-meta t
+      mac-command-modifier 'meta)
 
 (move-text-default-bindings)
 
@@ -28,9 +35,8 @@
 (setq gc-cons-threshold 100000000)
 
 ;; setup font
-;;(set-face-attribute 'default nil :font "Hack Nerd Font Mono-10" )
-;;(set-frame-font "Hack Nerd Font Mono-10" nil t)
-(set-frame-font "JetBrainsMono-15" nil t)
+(set-face-attribute 'default nil :font "Hack Nerd Font Mono-16" )
+(set-frame-font "Hack Nerd Font Mono-16" nil t)
 
 ;; setup no indent tabs
 (setq-default indent-tabs-mode nil)
@@ -79,12 +85,6 @@
   (completion-styles '(orderless basic))
   (completion-category-overrides '((file (styles basic partial-completion)))))
 
-;; ido
-;;(require 'ido)
-;;(setq ido-enable-flex-matching t)
-;;(setq ido-everywhere t)
-;;(ido-mode t)
-
 (require 'company)
 (global-company-mode)
 
@@ -102,11 +102,11 @@
 ;; load material theme
 ;;(load-theme 'material t)
 
-;;(require 'modus-themes)
+;; (require 'modus-themes)
 ;; load modus theme vivendi
-;;(load-theme 'modus-vivendi t)
+;; (load-theme 'modus-vivendi t)
 ;; load modus theme operandi
-;;(load-theme 'modus-operandi t)
+;; (load-theme 'modus-operandi t)
 
 ;; paredit
 (enable-paredit-mode)
@@ -159,38 +159,53 @@
 (vertico-mode t)
 
 ;; go setup
-;;(use-package go-mode
-;;  :ensure t
-;;  :mode "\\.go\\'"
-;;  :hook ((go-mode . eglot-ensure)
-;;         (go-mode . (lambda ()
-;;                      (add-hook 'before-save-hook
-;;                                #'eglot-format-buffer
-;;                                nil t)))))
+;; (use-package go-mode
+;;   :ensure t
+;;   :mode "\\.go\\'"
+;;   :hook ((go-mode . eglot-ensure)
+;;          (go-mode . (lambda ()
+;;                       (add-hook 'before-save-hook
+;;                                 #'eglot-format-buffer
+;;                                 nil t)))))
 
 (require 'eglot)
 
+(add-to-list 'eglot-server-programs
+             '((c-mode c++-mode) . ("clangd")))
+
+(add-hook 'c-mode-hook #'eglot-ensure)
+(add-hook 'c++-mode-hook #'eglot-ensure)
+
+;; Format C/C++ files on save
+(add-hook 'c-mode-hook
+          (lambda ()
+            (add-hook 'before-save-hook #'eglot-format-buffer nil t)))
+
+(add-hook 'c++-mode-hook
+          (lambda ()
+            (add-hook 'before-save-hook #'eglot-format-buffer nil t)))
+
 ;; zig setup
-;;(use-package zig-mode
-;;  :ensure t
-;;  :hook (zig-mode . eglot-ensure)
-;;  :config (add-to-list 'eglot-server-programs
-;;                       '(zig-mode . ("zls")))
+;; (use-package zig-mode
+;;   :ensure t
+;;   :hook (zig-mode . eglot-ensure)
+;;   :config (add-to-list 'eglot-server-programs
+;;                        '(zig-mode . ("/opt/homebrew/bin/zls")))
 ;;  :mode "\\.zig\\'")
 
 ;; odin setup
 ;;(package-vc-install '(odin-mode :url "https://github.com/mattt-b/odin-mode.git"))
-;;(use-package odin-mode
-;;  :mode "\\.odin\\'"
-;;  :hook
-;;  ((odin-mode . eglot-ensure)
-;;   (odin-mode . (lambda ()
-;;                  (add-hook 'before-save-hook
-;;                            #'eglot-format-buffer
-;;                            nil t))))
-;;  :config
-;;  (add-to-list 'eglot-server-programs
-;;               '(odin-mode . ("ols"))))
+;; (use-package odin-mode
+;;   :mode "\\.odin\\'"
+;;   :hook
+;;   ((odin-mode . eglot-ensure)
+;;    (odin-mode . (lambda ()
+;;                   (add-hook 'before-save-hook
+;;                             #'eglot-format-buffer
+;;                             nil t))))
+;;   :config
+;;   (add-to-list 'eglot-server-programs
+;;               '(odin-mode . ("/opt/homebrew/bin/ols"))))
 
 ;; rust setup
 ;;(use-package rust-mode
@@ -198,7 +213,7 @@
 ;;  :mode "\\.rs\\'"
 ;;  :hook (rust-mode . eglot-ensure))
 
-;;(setq rust-format-on-save t)
+;; (setq rust-format-on-save t)
 
 (add-hook 'compilation-filter-hook #'ansi-color-compilation-filter)
 
@@ -207,20 +222,35 @@
 (load-theme 'gruvbox-dark-medium t)
 ;;(load-theme 'gruvbox-light-medium t)
 
-(custom-set-variables
- ;; custom-set-variables was added by Custom.
- ;; If you edit it by hand, you could mess it up, so be careful.
- ;; Your init file should contain only one such instance.
- ;; If there is more than one, they won't work right.
- '(custom-safe-themes
-   '("53b9dd9615039a563a211a7b2437a0af67a0a4bca7323ae6d18ec87606bb8be0" default))
- '(package-selected-packages
-   '(lsp-ui lsp-mode gruvbox-theme exec-path-from-shell rust-mode zig-mode go-mode yasnippet vertico paredit orderless move-text magit general evil-goggles embark consult company))
- '(package-vc-selected-packages
-   '((odin-mode :url "https://github.com/mattt-b/odin-mode.git"))))
-(custom-set-faces
- ;; custom-set-faces was added by Custom.
- ;; If you edit it by hand, you could mess it up, so be careful.
- ;; Your init file should contain only one such instance.
- ;; If there is more than one, they won't work right.
- )
+(use-package evil-commentary
+  :ensure t
+  :after evil
+  :config
+  (evil-commentary-mode 1))
+
+;; (setq-local comment-start "// "
+;;            comment-end "")
+
+;; c setup
+(add-hook 'c-mode-hook #'eglot-ensure)
+(add-hook 'c-ts-mode-hook #'eglot-ensude)
+
+(defun my-eglot-format-c-on-save ()
+  (when (derive-mode-p 'c-mode 'c-ts-mode)
+    (if (eglot-managed-p)
+        (add-hook 'before-save-hook #'eglot-format-buffer nil t)
+      (remove-hook 'before-save-hook #'eglot-format-buffer t))))
+
+(add-hook 'eglot-managed-mode-hook #'my-eglot-format-c-on-save)
+
+;; c++ setup
+(add-hook 'c++-mode-hook #'eglot-ensure)
+(add-hook 'c++-ts-mode-hook #'eglot-ensude)
+
+(defun my-eglot-format-cpp-on-save ()
+  (when (derive-mode-p 'c++-mode 'c++-ts-mode)
+    (if (eglot-managed-p)
+        (add-hook 'before-save-hook #'eglot-format-buffer nil t)
+      (remove-hook 'before-save-hook #'eglot-format-buffer t))))
+
+(add-hook 'eglot-managed-mode-hook #'my-eglot-format-cpp-on-save)

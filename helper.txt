@@ -1,0 +1,5 @@
+to install neovim from source
+https://neovim.io/doc/build/
+
+to install emacs from source
+https://kb.shells.com/tutorials/POP!_OS_Latest/GNU_Emacs/

@@ -268,7 +268,7 @@ vim.keymap.set("n", "<leader>k", ":bd<CR>", { desc = "kill buffer" })
 
 vim.api.nvim_create_autocmd("TextYankPost", {
     callback = function()
-        vim.highlight.on_yank()
+        vim.hl.hl_op()
     end,
 })
 
@@ -379,17 +379,16 @@ vim.pack.add({
     },
     "https://github.com/L3MON4D3/LuaSnip",
     "https://github.com/MunifTanjim/nui.nvim",
-    "https://github.com/mfussenegger/nvim-dap",
-    {
-        src = "https://github.com/JavaHello/spring-boot.nvim",
-        version = "218c0c26c14d99feca778e4d13f5ec3e8b1b60f0",
-    },
-    "https://github.com/nvim-java/nvim-java",
     "https://github.com/nvim-lua/plenary.nvim",
     "https://github.com/MunifTanjim/nui.nvim",
     "https://github.com/nvim-tree/nvim-web-devicons",
     "https://github.com/nvim-telescope/telescope.nvim",
     "https://github.com/nvim-tree/nvim-tree.lua",
+    -- dap
+    "https://github.com/mfussenegger/nvim-dap",
+    "https://github.com/rcarriga/nvim-dap-ui",
+    "https://github.com/nvim-neotest/nvim-nio",
+    -- theme
     "https://github.com/ellisonleao/gruvbox.nvim",
 })
 
@@ -410,6 +409,86 @@ vim.keymap.set('n', '<leader>ff', builtin.find_files, { desc = 'Telescope find f
 vim.keymap.set('n', '<leader>fs', builtin.live_grep, { desc = 'Telescope live grep' })
 vim.keymap.set('n', '<leader>fb', builtin.buffers, { desc = 'Telescope buffers' })
 vim.keymap.set('n', '<leader>fh', builtin.help_tags, { desc = 'Telescope help tags' })
+
+local dap = require('dap')
+vim.keymap.set('n', '<leader>db', dap.toggle_breakpoint, { desc = 'toggle breakpoint' })
+vim.keymap.set('n', '<leader>dr', dap.continue, { desc = 'run debug' })
+vim.keymap.set('n', '<leader>dc', dap.step_over, { desc = 'step over' })
+vim.keymap.set('n', '<leader>dq', dap.terminate, { desc = 'terminate' })
+
+local dapui = require('dapui')
+dapui.setup()
+
+-- define gdb adapter
+dap.adapters.gdb = {
+    type = "executable",
+    command = "gdb",
+    args = { "--interpreter=dap", "--eval-command", "set print pretty on" },
+}
+
+-- define codelldb adapter (server-based)
+dap.adapters.lldb = {
+    type = "server",
+    port = "${port}",
+    executable = {
+        command = "codelldb", -- mason adds this binary to PATH
+        args = { "--port", "${port}" },
+    },
+}
+
+-- configure c/cpp debug with gdb
+local gdb_config = {
+    {
+        name = "launch file (GDB)",
+        type = "gdb", 
+        request = "launch",
+        program = function()
+            local path = vim.fn.input("Path to executable: ", vim.fn.getcwd() .. "/", "file")
+            -- force conversion to full absolute path (e.g. /home/user/project/main)
+            return vim.fn.fnamemodify(path, ":p")
+        end,
+        cwd = '${workspaceFolder}',
+        stopAtBeginningOfMainSubprogram = false,
+        sourceFileMap = {
+            ["${workdspaceFolder}"] = "${workspaceFolder}"
+        },
+    },
+}
+
+-- configure c/cpp debug with lldb
+local lldb_config = {
+    {
+        name = "launch file (LLDB)",
+        type = "lldb",
+        request = "launch",
+        program = function()
+            return vim.fn.input("Path to executable: ", vim.fn.getcwd() .. "/", "file")
+        end,
+        cwd = "${workspaceFolder}",
+        stopOnEntry = false,
+        args = {},
+    },
+}
+
+dap.configurations.c = lldb_config
+dap.configurations.cpp = lldb_config
+
+-- automatically open/close DAP UI when starting/ending a debugging session
+dap.listeners.before.attach.dapui_config = function()
+    dapui.open()
+end
+
+dap.listeners.before.launch.dapui_config = function()
+    dapui.open()
+end
+
+dap.listeners.before.event_terminated.dapui_config = function()
+    dapui.close()
+end
+
+dap.listeners.before.event_exited.dapui_config = function()
+    dapui.close()
+end
 
 require("mini.ai").setup({})
 require("mini.comment").setup({})
@@ -527,7 +606,8 @@ vim.api.nvim_create_autocmd("LspAttach", { group = augroup, callback = lsp_on_at
 require("blink.cmp").setup({
     keymap = {
         preset = "none",
-        ["<Tab>"] = { "show", "hide" },
+        ["<Tab>"] = { "accept", "fallback" },
+        -- ["<Tab>"] = { "show", "hide" },
         ["<CR>"] = { "accept", "fallback" },
         ["<C-j>"] = { "select_next", "fallback" },
         ["<C-k>"] = { "select_prev", "fallback" },
@@ -667,7 +747,7 @@ local nvim_tree_config = {
       sorter = "case_sensitive",
     },
     view = {
-      width = 50,
+      width = 40,
     },
     renderer = {
       group_empty = true,
@@ -681,3 +761,4 @@ require("nvim-tree").setup(nvim_tree_config)
 
 vim.o.background = "dark" -- or "light" for light mode
 vim.cmd.colorscheme("gruvbox")
+
